@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redo, Don’t Replay</title>
+<meta name="description" content="Redo turns real dexterous-hand recordings into demonstrations for new layouts by performing the task again in simulation.">
+<meta property="og:title" content="Redo, Don’t Replay"><meta property="og:description" content="Redo turns real dexterous-hand recordings into demonstrations for new layouts by performing the task again in simulation."><meta property="og:type" content="website">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<header>
+<h1>Redo, Don’t Replay</h1>
+<p class="sub">Generating Dexterous Demonstrations for New Layouts</p>
+<p class="auth">Chi Zhang, Dong Chen, Liudi Yang, Hang Li, Ziyuan Liu</p>
+<p class="aff">Huawei Heisenberg Research Center (Munich)</p>
+<!-- after the arXiv release replace the first span by <a href="https://arxiv.org/abs/XXXX.XXXXX">arXiv</a> -->
+<div class="links"><span>arXiv: coming soon</span><a href="#videos">Videos</a><a href="#bibtex">BibTeX</a></div>
+</header>
+<main>
+
+<figure><video src="static/videos/cup_gallery.mp4" poster="static/images/cup_gallery.jpg" width="1618" height="458" muted loop playsinline preload="none" controls aria-label="Eight generated episodes of a robot hand placing a cup"></video><figcaption>Generated demonstrations, rendered head-camera view, 2× speed. Each tile is the first accepted episode generated from one of the eight training recordings, with cup and target moved to a new layout.</figcaption></figure>
+
+<section><h2>A demonstration fixes what the hand does to the object, not the path the hand took</h2>
+<p class="lead">A vision-language-action model fine-tuned on teleoperated recordings has seen the objects only where they were recorded. Simulation can move them, but a recorded five-finger hand trajectory that is transformed to the new object pose often knocks the object over.</p>
+<p>Redo reconstructs the scene of each real recording and performs the task again for every new layout. Approach, transport, placement and release each read the simulated object state. Where the recorded grasp does not hold in simulation, a new grasp is searched from it by trial lifts.</p>
+<figure><video src="static/videos/transform_vs_redo.mp4" poster="static/images/transform_vs_redo.jpg" width="1122" height="348" muted loop playsinline preload="none" controls aria-label="Left: the transformed recording tips the cup over. Right: Redo places the cup"></video><figcaption>The same recording with the cup moved by 24&nbsp;cm, simulator view, 2× speed. Transforming the recorded trajectory tips the cup over while the hand closes. Redo places it on the target.</figcaption></figure>
+</section>
+
+<section><h2>How it works</h2>
+<figure><img src="static/images/overview.png" alt="Overview: reconstruct a recording, redo the task in new layouts under state feedback, render every frame, fine-tune and evaluate a policy" width="2370" height="1042"><figcaption>A real recording is reconstructed once as a physics scene. For each sampled layout the task is performed again under feedback from the simulated state. Every frame of an accepted execution is rendered from that state with the appearance taken from the recordings. The episodes fine-tune π<sub>0.5</sub>, and the same scenes test the trained policy stage by stage.</figcaption></figure>
+</section>
+
+<section id="videos"><h2>Rendered camera views keep the real appearance</h2>
+<p>Head and wrist views are composed from real backgrounds, a Gaussian-splat room, textured objects and the simulated hand.</p>
+<figure><video src="static/videos/cup_views.mp4" poster="static/images/cup_views.jpg" width="1318" height="514" muted loop playsinline preload="none" controls aria-label="Top row: real cup placement in three camera views. Bottom row: a generated episode in the same views"></video><figcaption>Cup placement, 2× speed. Top: a real recording. Bottom: an episode generated from it, with the cup moved by 20&nbsp;cm.</figcaption></figure>
+<figure><video src="static/videos/cable_head.mp4" poster="static/images/cable_head.jpg" width="1122" height="350" muted loop playsinline preload="none" controls aria-label="Left: real cable winding. Right: a generated episode"></video><figcaption>Bimanual cable winding, head camera, 3× speed. The charger has moved by 9&nbsp;cm, the coaster by 3&nbsp;cm, and the cable starts in a different shape.</figcaption></figure>
+</section>
+
+<section><h2>More new layouts yield a valid demonstration</h2>
+<p>All methods run on the same newly sampled layouts in the same scenes with the same success criteria.</p>
+<div class="scroll"><table><thead><tr><th>Accepted executions (%)</th><th>Cup (440)</th><th>Cable (464)</th><th>Egg (160)</th></tr></thead><tbody>
+<tr><td>Replay of the recording</td><td>0.0</td><td>0.0</td><td>0.0</td></tr>
+<tr><td>Transformed recording</td><td>53.2</td><td>7.1</td><td>0.0</td></tr>
+<tr><td>Transformed, tuned</td><td>46.1</td><td>30.8</td><td>76.2</td></tr>
+<tr><td>Single state read</td><td>95.2</td><td>16.6</td><td>38.8</td></tr>
+<tr class="ours"><td>Redo</td><td>95.0</td><td>42.9</td><td>90.6</td></tr></tbody></table></div>
+<p>The number of layouts is in parentheses. For the cup and the cable, the advantage over the better transformation is supported by our pre-set rule (41.8 and 12.1 points). For the egg it is not: the interval over four recordings runs from −5.0 to 33.8 points. “Single state read” is Redo without grasp search (cup, egg) or with one read of the cable position.</p>
+<h3>When a new grasp has to be searched</h3>
+<figure><video src="static/videos/egg_search.mp4" poster="static/images/egg_search.jpg" width="1122" height="348" muted loop playsinline preload="none" controls aria-label="Left: without grasp search the egg slips. Right: with search it ends in the carton"></video><figcaption>Egg placement in a new layout, simulator view, 2× speed. Without search the egg slips out of the hand at the start of the carry. With search it ends in the free cell. Over 160 layouts, search raises acceptance from 38.8% to 90.6%.</figcaption></figure>
+</section>
+
+<section><h2>Policies trained with the generated data place the cup at new layouts</h2>
+<div class="two"><div><p>We fine-tune π<sub>0.5</sub> and test it in closed loop in the reconstructed scenes, on 28 held-out layouts with three runs each. The model trained on the real recordings alone never completes the task.</p>
+<p>Replacing the synthesized images by plain simulator renders, or the redone motions by transformed recordings, lowers success by at least 20 points.</p></div>
+<div><div class="bars"><span>real + Redo</span><div class=o><i style="width:80.0%"></i>63.1%</div><span>real + transformed</span><div><i style="width:54.4%"></i>42.9%</div><span>real + plain renders</span><div><i style="width:37.8%"></i>29.8%</div><span>real only</span><div><i style="width:0.0%"></i>0%</div></div><figcaption>Closed-loop success in the reconstructed scenes, 84 episodes per policy.</figcaption></div></div>
+<div class="tabs" role="tablist" aria-label="Evaluation layout"><button role="tab" id="pol-t0" aria-controls="pol-p0" aria-selected="true" tabindex="0">Median cup shift, 21.9 cm</button><button role="tab" id="pol-t1" aria-controls="pol-p1" aria-selected="false" tabindex="-1">Largest shift, 30.2 cm (A)</button><button role="tab" id="pol-t2" aria-controls="pol-p2" aria-selected="false" tabindex="-1">Largest shift, 30.2 cm (B)</button></div><div role="tabpanel" id="pol-p0" aria-labelledby="pol-t0"><figure><video src="static/videos/policy_median.mp4" poster="static/images/policy_median.jpg" width="1122" height="698" muted loop playsinline preload="none" controls aria-label="Closed-loop episodes of four policies side by side"></video><figcaption>First run of each policy, 2× speed. In all three runs only the policy trained with Redo data places the cup. The blue patch appears where the real-only policy has pushed the tray.</figcaption></figure></div><div role="tabpanel" id="pol-p1" aria-labelledby="pol-t1" hidden><figure><video src="static/videos/policy_largest_a.mp4" poster="static/images/policy_largest_a.jpg" width="1122" height="698" muted loop playsinline preload="none" controls aria-label="Closed-loop episodes of four policies side by side"></video><figcaption>First run of each policy, 2× speed. Two layouts share the largest shift. On this one the Redo policy succeeds in all three runs.</figcaption></figure></div><div role="tabpanel" id="pol-p2" aria-labelledby="pol-t2" hidden><figure><video src="static/videos/policy_largest_b.mp4" poster="static/images/policy_largest_b.jpg" width="1122" height="698" muted loop playsinline preload="none" controls aria-label="Closed-loop episodes of four policies side by side"></video><figcaption>First run of each policy, 2× speed. On the other layout with the largest shift, every policy fails in all three runs. The Redo policy knocks the cup over, lifts it late and drops it.</figcaption></figure></div>
+</section>
+
+<section class="note"><h2>What the results do not show</h2><ul>
+<li>No policy in this work has been run on the real robot. All closed-loop results come from the reconstructed scenes.</li>
+<li>The evaluation images come from the same renderer as the generated training data, which favours policies trained on that data.</li>
+<li>Cable winding uses aids in simulation: the coil is pinned to the charger. In a first policy test, 17 of 66 episodes succeed and only 6 of them pass a check of physical plausibility.</li>
+<li>No policy was trained for egg placement.</li></ul></section>
+
+<section id="bibtex"><h2>BibTeX</h2><pre>@article{zhang2026redo,
+  title   = {Redo, Don't Replay: Generating Dexterous Demonstrations for New Layouts},
+  author  = {Zhang, Chi and Chen, Dong and Yang, Liudi and Li, Hang and Liu, Ziyuan},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre></section>
+</main>
+<footer>Corresponding author: Ziyuan Liu. Videos play while they are on screen; click one to pause it.</footer>
+<script src="static/page.js"></script>
+</body>
+</html>
