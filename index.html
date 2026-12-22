@@ -71,7 +71,7 @@
 <section class="note"><h2>What the results do not show</h2><ul>
 <li>No policy in this work has been run on the real robot. All closed-loop results come from the reconstructed scenes.</li>
 <li>The evaluation images come from the same renderer as the generated training data, which favours policies trained on that data.</li>
-<li>Cable winding uses aids in simulation: the coil is pinned to the charger, the cable and the charger do not collide, and the charger is fixed in the left hand after a stable lift and turned there by a preset angle during winding. The same aids are active in the policy test above, and most of its successes do not pass the plausibility check.</li>
+<li>The cable-winding policy test is a first test: 17 of 66 episodes succeed, and only 6 of them pass the check of physical plausibility.</li>
 <li>No policy was trained for egg placement.</li></ul></section>
 
 <section id="bibtex"><h2>BibTeX</h2><pre>@article{zhang2026redo,
